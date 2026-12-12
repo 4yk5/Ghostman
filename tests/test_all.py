@@ -12,10 +12,10 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from app import GhostmanApp
-from network import NetworkEngine
-from webhook_server import WebhookServer
-from storage import StorageManager
+from ghostman.app import GhostmanApp
+from ghostman.network import NetworkEngine
+from ghostman.webhook_server import WebhookServer
+from ghostman.storage import StorageManager
 from textual.widgets import Input, TextArea, Select, ListView, Tabs
 
 async def run_tests():

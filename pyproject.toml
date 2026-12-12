@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ghostman"
-version = "0.1.10"
+version = "0.1.11"
 description = "A fast, keyboard-driven terminal API client and webhook inspector"
 readme = "README.md"
 authors = [{ name = "4yk5" }]
@@ -36,29 +36,17 @@ Repository = "https://github.com/4yk5/Ghostman"
 Issues = "https://github.com/4yk5/Ghostman/issues"
 
 [project.scripts]
-ghostman = "main:main"
+ghostman = "ghostman.main:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 
 [tool.hatch.build.targets.wheel]
-only-include = [
-    "app.py",
-    "main.py",
-    "network.py",
-    "storage.py",
-    "webhook_server.py",
-    "styles.tcss",
-]
+packages = ["ghostman"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "app.py",
-    "main.py",
-    "network.py",
-    "storage.py",
-    "webhook_server.py",
-    "styles.tcss",
+    "ghostman/",
     "README.md",
     "LICENSE",
     "pyproject.toml",

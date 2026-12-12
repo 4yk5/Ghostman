@@ -90,7 +90,7 @@ cd Ghostman
 pip install -r requirements.txt
 
 # 3. Launch Ghostman
-python main.py
+python -m ghostman
 ```
 
 > **Windows tip:** You can also run Ghostman by double-clicking `run.bat` in the project root!

@@ -8,7 +8,7 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from app import GhostmanApp
+from .app import GhostmanApp
 
 def main():
     app = GhostmanApp()

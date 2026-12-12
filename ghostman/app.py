@@ -5,9 +5,9 @@ from textual.widgets import (
 )
 from textual.binding import Binding
 
-from network import NetworkEngine
-from webhook_server import WebhookServer
-from storage import StorageManager
+from .network import NetworkEngine
+from .webhook_server import WebhookServer
+from .storage import StorageManager
 
 import json
 import re

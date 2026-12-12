@@ -28,7 +28,7 @@ Thank you for your interest in contributing to Ghostman! We welcome contribution
 
 4. **Run Ghostman locally:**
    ```bash
-   python main.py
+   python -m ghostman
    ```
 
 ---

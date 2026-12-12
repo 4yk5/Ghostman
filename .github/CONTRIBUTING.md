@@ -56,4 +56,4 @@ python tests/test_all.py
 ---
 
 ## 📄 License
-By contributing to Ghostman, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+By contributing to Ghostman, you agree that your contributions will be licensed under the [MIT License](../LICENSE).

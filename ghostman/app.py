@@ -53,7 +53,6 @@ class GhostmanApp(App):
             self._active_env = env_names[0]
             self.env_data["active"] = self._active_env
         self._env_options = [(e["name"], e["name"]) for e in self.env_data["environments"]]
-        self._env_switching = False
 
         self.webhook_server = WebhookServer(
             host="127.0.0.1",
@@ -222,13 +221,19 @@ class GhostmanApp(App):
                 self._update_env_indicator()
                 return
 
-    def _auto_save_env_variables(self):
+    def _sync_active_env_variables(self):
+        """Copy variables from the editor into the currently active environment in memory."""
         try:
             variables = self._parse_env_text(self.query_one("#env-editor", TextArea).text)
             for env in self.env_data.get("environments", []):
                 if env["name"] == self._active_env:
                     env["variables"] = variables
                     break
+        except Exception:
+            pass
+
+    def _persist_environments(self):
+        try:
             self.storage.save_environments(self.env_data)
         except Exception:
             pass
@@ -260,25 +265,21 @@ class GhostmanApp(App):
             self._active_env = new_name
             self.env_data["active"] = new_name
             self.storage.save_environments(self.env_data)
-            self._env_switching = True
             self._refresh_env_selector()
-            self._env_switching = False
             self._update_env_indicator()
         except Exception as e:
-            self._env_switching = False
             self.notify(f"Error saving environment: {e}", severity="error")
 
     def _refresh_env_selector(self):
         try:
             options = [(e["name"], e["name"]) for e in self.env_data.get("environments", [])]
             select = self.query_one("#env-select", Select)
-            self._env_switching = True
-            select.set_options(options)
-            if self._active_env:
-                select.value = self._active_env
-            self._env_switching = False
+            with select.prevent(Select.Changed):
+                select.set_options(options)
+                if self._active_env:
+                    select.value = self._active_env
         except Exception:
-            self._env_switching = False
+            pass
 
     def _create_new_env(self):
         envs = self.env_data.get("environments", [])
@@ -365,17 +366,12 @@ class GhostmanApp(App):
         self.query_one("#tab-env-pane").display = (tab_id == "tab-env")
 
     def on_select_changed(self, event: Select.Changed):
-        if self._env_switching:
-            return
         if event.select.id == "env-select" and event.value != Select.BLANK:
             new_env = str(event.value)
             if new_env != self._active_env:
-                self._env_switching = True
-                try:
-                    self._auto_save_env_variables()
-                    self._load_env_into_editor(new_env)
-                finally:
-                    self._env_switching = False
+                self._sync_active_env_variables()
+                self._load_env_into_editor(new_env)
+                self._persist_environments()
 
     async def action_send_request(self):
         await self.send_http_request()
@@ -405,7 +401,7 @@ class GhostmanApp(App):
         if len(envs) <= 1:
             self.notify("Only one environment available", timeout=2)
             return
-        self._auto_save_env_variables()
+        self._sync_active_env_variables()
         names = [e["name"] for e in envs]
         try:
             idx = names.index(self._active_env)
@@ -414,12 +410,13 @@ class GhostmanApp(App):
             next_idx = 0
         next_name = names[next_idx]
         self._load_env_into_editor(next_name)
-        self._env_switching = True
+        self._persist_environments()
         try:
-            self.query_one("#env-select", Select).value = next_name
+            select = self.query_one("#env-select", Select)
+            with select.prevent(Select.Changed):
+                select.value = next_name
         except Exception:
             pass
-        self._env_switching = False
         self.notify(f"Switched to: {next_name}", timeout=2)
 
     async def on_button_pressed(self, event: Button.Pressed):

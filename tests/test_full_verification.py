@@ -507,6 +507,62 @@ async def test_network_engine():
     print("  [+] Network Engine: PASS")
 
 
+async def test_tui_env_active_persistence():
+    print("[*] Testing active environment disk persistence (Issue #5)...")
+
+    tmp = tempfile.mkdtemp()
+    old_cwd = os.getcwd()
+    os.chdir(tmp)
+    try:
+        sm = StorageManager(workspace_path=tmp)
+        sm.save_environments({
+            "active": "Default",
+            "environments": [
+                {"name": "Default", "variables": {}},
+                {"name": "Staging", "variables": {}},
+            ],
+        })
+
+        # 1. Single Ctrl+E switch (Default -> Staging) persists Staging on disk and on relaunch
+        app = GhostmanApp()
+        async with app.run_test(size=(144, 46)) as pilot:
+            await pilot.press("ctrl+e")
+            await pilot.pause(0.1)
+            assert app._active_env == "Staging"
+            assert sm.load_environments()["active"] == "Staging", "Disk should record Staging after 1st Ctrl+E"
+
+            # 2. Second Ctrl+E switch (Staging -> Default) persists Default on disk
+            await pilot.press("ctrl+e")
+            await pilot.pause(0.1)
+            assert app._active_env == "Default"
+            assert sm.load_environments()["active"] == "Default", "Disk should record Default after 2nd Ctrl+E"
+
+            # 3. Dropdown Select switch (Default -> Staging) persists Staging on disk
+            app.query_one("#env-select", Select).value = "Staging"
+            await pilot.pause(0.1)
+            assert app._active_env == "Staging"
+            assert sm.load_environments()["active"] == "Staging", "Disk should record Staging after Select change"
+
+            # 4. Explicit SAVE while Staging is active without edits preserves Staging on disk
+            app.query_one("#tabs", Tabs).active = "tab-env"
+            await pilot.pause(0.05)
+            await pilot.click("#env-save-btn")
+            await pilot.pause(0.15)
+            assert app._active_env == "Staging"
+            assert sm.load_environments()["active"] == "Staging", "Explicit SAVE should preserve Staging on disk"
+
+        # 5. Relaunch in same workspace opens on Staging
+        app2 = GhostmanApp()
+        async with app2.run_test() as pilot2:
+            await pilot2.pause(0.1)
+            assert app2._active_env == "Staging", f"Relaunch should open Staging, got {app2._active_env}"
+
+        print("  [+] Active Env Persistence: PASS")
+    finally:
+        os.chdir(old_cwd)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 async def run_all():
     print("=" * 60)
     print("Ghostman Full Feature Verification")
@@ -523,6 +579,7 @@ async def run_all():
     await test_tui_webhook_toggle()
     await test_tui_ssl_toggle()
     await test_tui_environment_management()
+    await test_tui_env_active_persistence()
     await test_send_request()
     await test_tui_env_substitution_in_request()
     await test_webhook_capture()
